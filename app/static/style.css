@@ -44,6 +44,12 @@ body {
 }
 
 button, input, select { font: inherit; }
+.resolution-page { padding-left: 20px !important; padding-right: 20px !important; }
+.resolution-page fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.resolution-page label { display: block; margin: 14px 0 5px; font-weight: 600; }
+.resolution-page input, .resolution-page select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.resolution-page button { margin-top: 22px; padding: 12px 18px; background: var(--teal); color: white; border: 0; border-radius: 6px; }
+.resolution-page .resolution-estimate { font-size: 36px; font-weight: 700; color: var(--teal); margin-bottom: 0; }
 button, a, select { touch-action: manipulation; }
 button { cursor: pointer; }
 a { color: inherit; }

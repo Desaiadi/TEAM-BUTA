@@ -90,8 +90,15 @@ py -3.12 -m src.street
 py -3.12 app/app.py
 ```
 
-Open http://127.0.0.1:5050 for building reports. The 311 predictor is currently
-available through the command line and notebook, separately from the Flask UI:
+Open http://127.0.0.1:5050 for building reports. Choose **311 closure estimate**
+in the navigation, or open http://127.0.0.1:5050/resolution, to predict recorded
+agency closure time. The form accepts request details and a model choice and
+shows estimated hours and days. It loads `models/resolution.joblib` independently
+of the housing data. Form choices come from the saved training-data catalog;
+users choose a complaint type first, agencies are filtered to match, and unsupported values or agency/type
+pairs are rejected. Older model files without this catalog must be retrained.
+After training or replacing the model, restart Flask.
+The predictor is also available through the command line and notebook:
 
 ```powershell
 py -3.12 -m src.resolution predict --created-date "2026-07-20 08:30" --agency HPD --complaint-type "HEAT/HOT WATER" --borough BROOKLYN --incident-zip 11226 --estimator random_forest

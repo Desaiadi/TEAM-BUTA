@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}311 closure estimate · BUTA{% endblock %}
+{% block content %}
+<div class="page resolution-page">
+  <section class="hero">
+    <span class="eyebrow dark">NYC 311</span>
+    <h1>When might a request close?</h1>
+    <p>Enter the details of a 311 request to estimate how long the agency may take to record it as closed.</p>
+  </section>
+  {% if error %}<div class="card" role="alert"><strong>{{ error }}</strong></div>{% endif %}
+  <div class="two-col">
+    <section class="card">
+      <h2>Request details</h2>
+      <p class="muted small">Choose a complaint type first, then select an agency that handles it. Select the remaining details from the lists. Optional fields can be left blank.</p>
+      <form method="post" action="{{ url_for('resolution_ui.resolution_page') }}">
+        <fieldset {% if unavailable %}disabled{% endif %}>
+          {% for key, label in fields.items() %}
+          <label for="{{ key }}">{{ label }}</label>
+          {% if key != 'created_date' %}
+          <select id="{{ key }}" name="{{ key }}" {% if key in ['agency', 'complaint_type', 'borough'] %}required{% endif %}>
+            <option value="">{{ 'Choose an option' if key in ['agency', 'complaint_type', 'borough'] else 'Not specified' }}</option>
+            {% if values[key] and values[key] not in catalog.choices.get(key, []) %}
+            <option value="{{ values[key] }}" selected>{{ values[key] }} (unsupported)</option>
+            {% endif %}
+            {% for choice in catalog.choices.get(key, []) %}
+            <option value="{{ choice }}" {{ 'selected' if values[key] == choice }}>{{ choice }}</option>
+            {% endfor %}
+          </select>
+          {% if key == 'agency' %}<p class="muted small" id="agency-help">Agencies are limited to those observed for your complaint type.</p>{% endif %}
+          {% else %}
+          <input id="{{ key }}" name="{{ key }}" value="{{ values[key] }}"
+                 type="datetime-local" required>
+          {% endif %}
+          {% endfor %}
+          <label for="estimator">Prediction model</label>
+          <select id="estimator" name="estimator">
+            {% for key, label in estimators.items() %}<option value="{{ key }}" {{ 'selected' if estimator == key }}>{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="primary">Estimate closure time</button>
+        </fieldset>
+      </form>
+    </section>
+    <section class="card" aria-live="polite">
+      {% if result %}
+      <h2>Estimated recorded closure</h2>
+      <p class="resolution-estimate">{{ result.estimated_hours }} hours</p>
+      <p>Approximately {{ result.estimated_days }} days after filing.</p>
+      <p class="muted small">Model: {{ estimators[result.model] }}</p>
+      {% else %}
+      <h2>Your estimate</h2>
+      <p class="muted">Submit the request details to see an estimated duration in hours and days.</p>
+      {% endif %}
+      <h3>How to interpret this</h3>
+      <p>This estimates recorded agency closure, not when someone will arrive or when the problem will be repaired. Estimates are capped at 90 days and have no validated uncertainty interval.</p>
+      <p class="muted small">Trained on selected days in January–September 2025 and evaluated on January–July 2026. The sample uses the 5th, 15th and 25th of each month. Requests outside these patterns may behave differently.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const complaintsByAgency = {{ catalog.complaints_by_agency|tojson }};
+  const agency = document.getElementById('agency');
+  const complaint = document.getElementById('complaint_type');
+  agency.setAttribute('aria-describedby', 'agency-help');
+  function updateAgencies() {
+    const previous = agency.value;
+    const choices = Object.keys(complaintsByAgency)
+      .filter((name) => complaintsByAgency[name].includes(complaint.value)).sort();
+    agency.replaceChildren(new Option(complaint.value ? 'Choose an agency' : 'Choose a complaint type first', ''));
+    for (const value of choices) agency.add(new Option(value, value));
+    if (choices.includes(previous)) agency.value = previous;
+    else if (choices.length === 1) agency.value = choices[0];
+    agency.disabled = complaint.matches(':disabled') || !choices.length;
+  }
+  complaint.addEventListener('change', updateAgencies);
+  updateAgencies();
+</script>
+{% endblock %}

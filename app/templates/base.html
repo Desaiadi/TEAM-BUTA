@@ -22,6 +22,8 @@
       <a href="{{ url_for('insights') }}"
          class="{{ 'active' if request.endpoint == 'insights' }}">Data &amp; model</a>
       {% block nav_extra %}{% endblock %}
+      <a href="{{ url_for('resolution_ui.resolution_page') }}"
+         class="{{ 'active' if request.endpoint == 'resolution_ui.resolution_page' }}">311 closure estimate</a>
       <span class="city">NEW YORK CITY</span>
     </nav>
   </header>

@@ -86,6 +86,15 @@ def features(frame):
     return out
 
 
+def input_catalog(training):
+    """Training-observed choices for the UI; never derive choices from holdout rows."""
+    normalized = features(training)
+    choices = {col: sorted(set(normalized[col]) - {"(MISSING)"}) for col in CATEGORIES}
+    pairs = normalized.groupby("agency")["complaint_type"].apply(
+        lambda values: sorted(set(values) - {"(MISSING)"})).to_dict()
+    return {"choices": choices, "complaints_by_agency": pairs}
+
+
 def make_model(kind="gradient_boosting"):
     if kind not in MODEL_NAMES:
         raise ValueError(f"Unknown model: {kind}")
@@ -200,7 +209,8 @@ def train(frame, as_of=config.STUDY_AS_OF,
     model_path, report_dir = Path(model_path), Path(report_dir)
     model_path.parent.mkdir(parents=True, exist_ok=True)
     report_dir.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": fitted["gradient_boosting"], "models": fitted, "metadata": metadata},
+    joblib.dump({"model": fitted["gradient_boosting"], "models": fitted, "metadata": metadata,
+                 "input_catalog": input_catalog(training)},
                 model_path, compress=3)
     scores.to_csv(report_dir / "metrics.csv", index=False)
     diagnostics.to_parquet(report_dir / "holdout_predictions.parquet", index=False)

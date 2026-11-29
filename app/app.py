@@ -6,6 +6,7 @@
                         and the live 311 picture on the street around it.
 * ``/building/<bbl>``   The full report for one building, as a page of its own.
 * ``/insights``         The datasets, the findings and the model evaluation.
+* ``/resolution``       Estimate recorded 311 closure time from request details.
 
 Explore reads its building data from three JSON endpoints:
 
@@ -47,6 +48,9 @@ from src import config  # lightweight configuration also used by the map-only vi
 
 log = logging.getLogger(__name__)
 app = Flask(__name__)
+
+from app.resolution_ui import resolution_ui
+app.register_blueprint(resolution_ui)
 
 # Why the building data is unavailable, if it is: "deps" or "data".
 # Explore's map and 311 comparison never depend on either.
