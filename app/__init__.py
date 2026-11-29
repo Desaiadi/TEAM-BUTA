@@ -1,0 +1,1 @@
+"""BUTA Flask application package."""

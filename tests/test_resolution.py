@@ -37,6 +37,7 @@ class ResolutionTests(unittest.TestCase):
             scores = train(frame, "2026-10-31T23:59:59-04:00", model_path=model, report_dir=Path(directory))
             self.assertEqual(len(scores), 4)
             bundle = joblib.load(model)
+            self.assertEqual(bundle["input_catalog"]["complaints_by_agency"], {"EXAMPLE": ["EXAMPLE"]})
             result = predict(bundle, "2026-01-01 12:00", agency="unseen", incident_zip="99999")
             self.assertTrue(0 <= result["estimated_hours"] <= CAP)
             self.assertEqual(bundle["metadata"]["train_rows"], 150)
