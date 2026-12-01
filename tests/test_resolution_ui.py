@@ -16,6 +16,7 @@ class ResolutionUITests(unittest.TestCase):
         # Shared navigation links in the real application.
         app.add_url_rule("/", "index", lambda: "Explore")
         app.add_url_rule("/insights", "insights", lambda: "Insights")
+        app.add_url_rule("/model-evaluations", "model_eval_ui.model_eval_page", lambda: "")
         self.client = app.test_client()
         self.data = {"created_date": "2026-07-20T08:30", "agency": "HPD",
                      "complaint_type": "HEAT/HOT WATER", "borough": "BROOKLYN",

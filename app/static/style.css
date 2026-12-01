@@ -659,3 +659,27 @@ table.datasets td:last-child, table.datasets th:last-child { text-align: left; p
   footer.sitefoot { flex-wrap: wrap; gap: 16px; }
   .desktop { display: none; }
 }
+
+/* -- 8. Model Evaluations page (/model-evaluations, app/model_eval_ui.py) ---
+   Scoped to .eval-* classes; nothing above depends on it. */
+.eval-page .kpi .eval-of { font: 600 14px 'DM Sans', sans-serif; color: var(--muted); letter-spacing: 0; }
+.eval-link { color: var(--teal); font-weight: 600; text-decoration: none; }
+.eval-link:hover { text-decoration: underline; }
+.eval-terms { margin: 8px 0 0; font-size: 13px; }
+.eval-terms dt { font-weight: 700; margin-top: 10px; }
+.eval-terms dd { margin: 2px 0 0; color: var(--muted); line-height: 1.55; }
+.eval-table { max-height: none; }
+.eval-table td, .eval-table th { white-space: nowrap; }
+.eval-heat td { text-align: center !important; font-variant-numeric: tabular-nums; }
+.eval-heat td:first-child { text-align: left !important; font-weight: 600; }
+.eval-heat th { text-align: center !important; }
+.eval-heat th:first-child { text-align: left !important; }
+.eval-n { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.eval-ref, .eval-ref td { color: var(--muted); background: #f4f7f5; }
+.eval-few { color: #81918b; font-style: italic; font-size: 12px; }
+.eval-flag { color: var(--orange); font-size: 12px; }
+.eval-ci { color: var(--muted); font-size: 12px; }
+.eval-inner { margin: 0; }
+.eval-findings { padding-left: 20px; margin: 8px 0; }
+.eval-findings li { margin-bottom: 10px; line-height: 1.6; }
+.eval-findings li.eval-sig { border-left: 3px solid var(--orange); padding-left: 10px; margin-left: -13px; list-style: none; }
