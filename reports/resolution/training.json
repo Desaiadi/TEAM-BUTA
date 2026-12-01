@@ -9,11 +9,11 @@
   "test_start": "2026-01",
   "test_end": "2026-07",
   "audit": {
-    "raw_rows": 684160,
+    "raw_rows": 684161,
     "outside_study_rows": 0,
     "duplicates_removed": 0,
     "invalid_rows": 151,
-    "insufficient_followup_rows": 94791,
+    "insufficient_followup_rows": 94792,
     "usable_rows": 589218,
     "as_of": "2026-10-31T23:59:59.999999-04:00"
   },

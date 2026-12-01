@@ -59,6 +59,8 @@ citywide request.
 `/` provides the new 3D Explore map, one-building reports and side-by-side
 building comparisons, address search, nearby-building selection, and CSV export.
 `/building/<bbl>` retains the full report and `/insights` shows model evaluation.
+`/model-evaluations` (header tab **Model Evaluations**) scores the same models
+separately in each borough; see [below](#model-evaluation-by-borough).
 Street-level 311 reports are fetched directly from NYC Open Data for a selected
 lookback ending October 31, 2026, within the shared study window. Map tiles and
 geocoding require internet access. These descriptive street summaries are
@@ -87,6 +89,7 @@ py -3.12 -m src.insights
 py -3.12 -m src.resolution train
 py -3.12 -m src.download --only 311street
 py -3.12 -m src.street
+py -3.12 -m src.fairness
 py -3.12 app/app.py
 ```
 
@@ -107,8 +110,39 @@ py -3.12 -m unittest discover -s tests -v
 
 Notebooks 01–12 cover housing exploration, cleaning, features, models and
 landlord neighbors. Notebook 13 covers 311 closure-time regression. Notebook
-14 covers street noise and sanitation within 100 m. They can
+14 covers street noise and sanitation within 100 m. Notebook 15 evaluates the
+housing models by borough (`src/fairness.py`). They can
 also be run in order after downloading. See [the 311 guide](docs/Resolution_Time_ML.md).
+
+## Model evaluation by borough
+
+Does the housing model work equally well in every part of NYC? Complaints are
+reported events, and reporting habits may differ by borough, which could show
+up as the model over- or under-estimating risk in some boroughs.
+
+```powershell
+py -3.12 -m src.fairness      # after src.features_housing; about three minutes
+```
+
+`src/fairness.py` trains the 7 problem-type models once, citywide, with the same
+settings and time split as `src/insights.py`, then splits only the 2026 test
+predictions by borough. For each problem × borough × model (gradient boosting,
+logistic regression, "had it before" baseline) it reports:
+
+- **AUC**: how well buildings are ranked (0.5 coin flip, 1 perfect).
+- **Average precision and lift**: lift = AP ÷ the borough's base rate.
+- **Calibration ratio**: mean predicted ÷ observed rate; above 1 overestimates risk, below 1 underestimates it.
+- **Brier score** and **gain over baseline** (model AUC − baseline AUC).
+
+Intervals are 95% bootstrap intervals (200 resamples of each borough's
+buildings). A borough is flagged as different only when its interval excludes
+the citywide value; boroughs with fewer than 30 positives show "too few cases".
+Outputs: `reports/model_by_borough.csv`, `data/processed/app_model_eval.json`
+and `reports/figures/model_by_borough_{auc,calibration}.png`. The
+**Model Evaluations** page shows model comparisons per borough, an AUC heatmap,
+calibration and gain over baseline by borough, and plain-English findings;
+citywide results stay on **Data & model**. Notebook
+`15_model_by_borough.ipynb` walks through the method and results.
 
 ## Source coverage
 
