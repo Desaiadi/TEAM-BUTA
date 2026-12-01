@@ -83,43 +83,43 @@
     "steps": [
       {
         "step": "load_raw",
-        "rows_before": 1670801,
-        "rows_after": 1670801,
+        "rows_before": 1670637,
+        "rows_after": 1670637,
         "rows_removed": 0,
         "detail": ""
       },
       {
         "step": "drop_duplicate_violationid",
-        "rows_before": 1670801,
-        "rows_after": 1670801,
+        "rows_before": 1670637,
+        "rows_after": 1670637,
         "rows_removed": 0,
         "detail": ""
       },
       {
         "step": "parse_dates",
-        "rows_before": 1670801,
-        "rows_after": 1670801,
+        "rows_before": 1670637,
+        "rows_after": 1670637,
         "rows_removed": 0,
         "detail": "missing or pre-2025 inspectiondate"
       },
       {
         "step": "valid_bbl",
-        "rows_before": 1670801,
-        "rows_after": 1669257,
+        "rows_before": 1670637,
+        "rows_after": 1669093,
         "rows_removed": 1544,
         "detail": "missing or invalid BBL"
       },
       {
         "step": "valid_class",
-        "rows_before": 1669257,
-        "rows_after": 1669257,
+        "rows_before": 1669093,
+        "rows_after": 1669093,
         "rows_removed": 0,
         "detail": "class not in A/B/C/I"
       },
       {
         "step": "derive_fields",
-        "rows_before": 1669257,
-        "rows_after": 1669257,
+        "rows_before": 1669093,
+        "rows_after": 1669093,
         "rows_removed": 0,
         "detail": "topic via regex, problem_type, open/lead/rent-impairing flags",
         "tagged_share": 0.9116
@@ -164,36 +164,36 @@
     "steps": [
       {
         "step": "load_raw",
-        "rows_before": 34816,
-        "rows_after": 34816,
+        "rows_before": 34817,
+        "rows_after": 34817,
         "rows_removed": 0,
         "detail": ""
       },
       {
         "step": "residential_only",
-        "rows_before": 34816,
-        "rows_after": 31905,
-        "rows_removed": 2911,
+        "rows_before": 34817,
+        "rows_after": 32072,
+        "rows_removed": 2745,
         "detail": "commercial evictions removed"
       },
       {
         "step": "parse_dates",
-        "rows_before": 31905,
-        "rows_after": 31905,
+        "rows_before": 32072,
+        "rows_after": 32072,
         "rows_removed": 0,
         "detail": "missing or pre-2025 executed_date"
       },
       {
         "step": "valid_bbl",
-        "rows_before": 31905,
-        "rows_after": 29770,
-        "rows_removed": 2135,
+        "rows_before": 32072,
+        "rows_after": 29925,
+        "rows_removed": 2147,
         "detail": "missing or invalid BBL"
       },
       {
         "step": "drop_duplicates",
-        "rows_before": 29770,
-        "rows_after": 29762,
+        "rows_before": 29925,
+        "rows_after": 29917,
         "rows_removed": 8,
         "detail": "same case, docket, building and date"
       }

@@ -29,14 +29,14 @@
     "noise": {
       "cells": 27841,
       "districts": 59,
-      "within_share": 0.7235958297033446,
-      "between_share": 0.2764041702966554
+      "within_share": 0.7235424260991038,
+      "between_share": 0.2764575739008962
     },
     "sanitation": {
       "cells": 27841,
       "districts": 59,
-      "within_share": 0.8166303857944512,
-      "between_share": 0.18336961420554876
+      "within_share": 0.8167288593482164,
+      "between_share": 0.18327114065178363
     }
   },
   "q2_neighbor_gaps": {
@@ -113,9 +113,9 @@
           "ci_high": 1.2468484294665387
         }
       ],
-      "random_same_district": 1.221898426227018,
-      "random_citywide": 1.4807724457132159,
-      "adjacent_vs_random_district": 0.8671539405240446
+      "random_same_district": 1.222669172228774,
+      "random_citywide": 1.480772445713216,
+      "adjacent_vs_random_district": 0.866607304158504
     },
     "sanitation": {
       "by_distance": [
@@ -136,7 +136,7 @@
         {
           "distance_m": 300,
           "pairs": 37328,
-          "mean_gap": 0.8512142698669001,
+          "mean_gap": 0.8512142698669,
           "ci_low": 0.843063085187374,
           "ci_high": 0.8586693164066926
         },
@@ -159,7 +159,7 @@
           "pairs": 32943,
           "mean_gap": 0.8786265179619029,
           "ci_low": 0.871408474284259,
-          "ci_high": 0.8846789519017589
+          "ci_high": 0.884678951901759
         },
         {
           "distance_m": 700,
@@ -172,7 +172,7 @@
           "distance_m": 800,
           "pairs": 30904,
           "mean_gap": 0.8933569895010953,
-          "ci_low": 0.8863290256395903,
+          "ci_low": 0.8863290256395902,
           "ci_high": 0.9003039224210037
         },
         {
@@ -180,7 +180,7 @@
           "pairs": 30101,
           "mean_gap": 0.8992213180544156,
           "ci_low": 0.8929227655973332,
-          "ci_high": 0.9065375755433004
+          "ci_high": 0.9065375755433005
         },
         {
           "distance_m": 1000,
@@ -190,9 +190,9 @@
           "ci_high": 0.9019984193106233
         }
       ],
-      "random_same_district": 0.8878823729098901,
+      "random_same_district": 0.889634907221414,
       "random_citywide": 0.9977684890834309,
-      "adjacent_vs_random_district": 0.8955375082767273
+      "adjacent_vs_random_district": 0.8937733461493514
     }
   },
   "q3_timing": {
