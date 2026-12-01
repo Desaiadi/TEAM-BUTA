@@ -51,6 +51,7 @@ app = Flask(__name__)
 
 from app.resolution_ui import resolution_ui
 app.register_blueprint(resolution_ui)
+from app.model_eval_ui import model_eval_ui; app.register_blueprint(model_eval_ui)
 
 # Why the building data is unavailable, if it is: "deps" or "data".
 # Explore's map and 311 comparison never depend on either.

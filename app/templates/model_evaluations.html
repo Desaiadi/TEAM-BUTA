@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Model evaluations by borough · BUTA{% endblock %}
+{% block description %}Does the building risk model work equally well in every part of NYC? The seven housing models scored separately in each borough.{% endblock %}
+{% block head %}{% include "_chartlibs.html" %}{% endblock %}
+{% block content %}
+<div class="page eval-page">
+<section class="hero" style="padding-top:28px;">
+  <span class="eyebrow dark">MODEL EVALUATIONS</span>
+  <h1>Does the model work equally well in every borough?</h1>
+  <p>Complaints are reported events, and reporting habits can differ from one part of the city to another. Here the seven housing risk models are scored separately in Manhattan, the Bronx, Brooklyn, Queens and Staten Island, to see whether that shows up as bias: ranking buildings worse, or over- or under-estimating risk, in some boroughs.</p>
+  {% if ev %}
+  <nav class="jump">
+    <a href="#compare">Models by borough</a><a href="#heatmap">AUC map</a><a href="#calibration">Calibration</a><a href="#gain">Gain over baseline</a><a href="#meaning">What this means</a>
+  </nav>
+  {% endif %}
+</section>
+
+{% if not ev %}
+<section class="notice">
+  <h2>{% if reason == "study" %}The evaluation was built for a different study window{% else %}This page hasn't been built yet{% endif %}</h2>
+  <p>Run <code>python -m src.fairness</code> to build this page (after <code>python -m src.features_housing</code>), then reload it.</p>
+  <p class="small">The other pages don't need it. Citywide results are on <a href="{{ url_for('insights') }}">Data &amp; model</a>.</p>
+</section>
+{% else %}
+
+<section class="kpis">
+  <div class="kpi"><strong>{{ "{:,}".format(ev.n_test) }}</strong><span>apartment buildings in the test set (July–October 2026 outcomes)</span></div>
+  <div class="kpi"><strong>{{ ev.boroughs|length }}</strong><span>boroughs, each scored on its own buildings</span></div>
+  <div class="kpi"><strong>{{ ev.problems|length }}</strong><span>problem types, one model each</span></div>
+  <div class="kpi"><strong>{{ ev.n_differs }} <small class="eval-of">of {{ ev.n_cells }}</small></strong><span>borough × problem cells where gradient boosting differs significantly from citywide (AUC or calibration)</span></div>
+</section>
+
+<section class="two-col">
+  <div class="card">
+    <h2>How to read this page</h2>
+    <p class="muted small">The models are trained once, on the whole city ({{ "{:,}".format(ev.n_train) }} buildings, January–June 2025 history → July–October 2025 outcomes). Only their 2026 test predictions are split by borough. Every interval is a 95% bootstrap interval ({{ ev.n_boot }} resamples of the borough's buildings). A borough is marked as different only when its interval excludes the citywide value.</p>
+    <p class="muted small">Boroughs with fewer than {{ ev.min_positives }} buildings that had the problem are shown as <em>too few cases</em>.</p>
+    <p class="small"><a class="eval-link" href="{{ url_for('insights') }}#model">Citywide results → Data &amp; model</a></p>
+  </div>
+  <div class="card">
+    <h2>The four measures</h2>
+    <dl class="eval-terms">
+      <dt>AUC</dt><dd>How well the model ranks buildings: the chance a building that had the problem is ranked above one that didn't. 0.5 is a coin flip, 1 is perfect.</dd>
+      <dt>Average precision &amp; lift</dt><dd>How well the top of the list finds the buildings that had it. Lift divides by the borough's base rate: 5× means five times better than picking that borough's buildings at random. Where a problem is common the ceiling is lower (at most 1 ÷ base rate), so compare lift between boroughs with care.</dd>
+      <dt>Calibration ratio</dt><dd>Average predicted probability ÷ observed rate. 1.0 is honest; above 1 the model overestimates risk in that borough, below 1 it underestimates it.</dd>
+      <dt>Brier score</dt><dd>Average squared error of the probabilities (lower is better). It mixes ranking and calibration, and is in the downloadable table.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ============================================================ b) COMPARISON -->
+<h2 id="compare" class="section-title">1 · Model comparison by borough</h2>
+<section class="card">
+  <div class="chart-head">
+    <h2>Gradient boosting vs logistic regression vs "had it before"</h2>
+    <label>Borough
+      <select id="cmpBorough">{% for b in ev.boroughs %}<option value="{{ b.name }}" {{ 'selected' if b.name == 'Manhattan' }}>{{ b.name }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <p class="muted small">Test AUC in the chosen borough, with 95% intervals. The grey tick is the citywide gradient-boosting AUC, for reference only.</p>
+  <div class="chart" style="height:340px"><canvas id="cmpChart" role="img" aria-label="Test AUC by model and problem type in the chosen borough"></canvas></div>
+</section>
+
+<section class="card">
+  <div class="chart-head">
+    <h2>All boroughs, one problem</h2>
+    <label>Problem
+      <select id="cmpProblem">{% for t in ev.problems %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <p class="muted small">Test AUC (95% interval) for each model. Lift = average precision ÷ the borough's base rate.</p>
+  <div class="table-scroll eval-table"><table id="cmpTable"></table></div>
+</section>
+
+<!-- ============================================================ c) HEATMAP -->
+<h2 id="heatmap" class="section-title">2 · AUC by borough</h2>
+<section class="card">
+  <h2>Gradient boosting, every problem in every borough</h2>
+  <p class="muted small">Darker = better ranking (white at 0.5, full teal at 1.0). <span class="eval-flag">◆</span> marks a borough whose 95% interval for AUC excludes the citywide value. The last column is the citywide value, for reference.</p>
+  <div class="table-scroll eval-table"><table class="eval-heat">
+    <tr><th>Problem</th>{% for b in ev.boroughs %}<th>{{ b.name }}<br><span class="eval-n">{{ "{:,}".format(b.n_buildings) }} bldgs</span></th>{% endfor %}<th class="eval-ref">Citywide</th></tr>
+    {% for row in heat %}
+    <tr><td>{{ row.problem }}</td>
+      {% for c in row.cells %}
+        {% if c.reliable %}
+        <td style="background: rgba(23,133,112,{{ c.shade }}); color: {{ '#ffffff' if c.shade > 0.55 else 'inherit' }};"
+            title="AUC {{ '%.3f'|format(c.auc) }} (95% CI {{ '%.3f'|format(c.auc_lo) }}–{{ '%.3f'|format(c.auc_hi) }}), {{ c.n_positives }} positives">
+          {{ "%.3f"|format(c.auc) }}{% if c.auc_differs %} <span class="eval-flag">◆</span>{% endif %}</td>
+        {% else %}
+        <td class="eval-few" title="{{ c.n_positives }} buildings had it; at least {{ ev.min_positives }} are needed">too few cases</td>
+        {% endif %}
+      {% endfor %}
+      <td class="eval-ref">{{ "%.3f"|format(row.city.auc) if row.city.auc is not none else "–" }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+
+<!-- ============================================================ d) CALIBRATION -->
+<h2 id="calibration" class="section-title">3 · Calibration by borough</h2>
+<section class="card">
+  <div class="chart-head">
+    <h2>Are the probabilities honest in every borough?</h2>
+    <label>Problem
+      <select id="calProblem">{% for t in ev.problems %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <p class="muted small" id="calNote">Calibration ratio = average predicted probability ÷ observed rate, gradient boosting, with 95% intervals. 1.0 is honest. ◆ marks a borough whose interval excludes the citywide ratio.</p>
+  <section class="two-col eval-inner">
+    <div><div class="chart" style="height:320px"><canvas id="calRatio" role="img" aria-label="Calibration ratio by borough"></canvas></div></div>
+    <div><div class="chart" style="height:320px"><canvas id="calCurve" role="img" aria-label="Predicted versus observed rate by borough"></canvas></div></div>
+  </section>
+  <p class="muted small">Right: buildings in each borough grouped into ten bands by predicted probability. Points on the dashed diagonal mean predicted = observed.</p>
+</section>
+
+<!-- ============================================================ e) GAIN -->
+<h2 id="gain" class="section-title">4 · Gain over the baseline by borough</h2>
+<section class="card">
+  <h2>How much the model adds beyond "it happened before"</h2>
+  <p class="muted small">Gradient-boosting AUC minus the baseline's AUC on the same buildings, with 95% intervals. The baseline ranks buildings by how many complaints of that type they had in January–June 2026. The last group is citywide, for reference.</p>
+  <div class="chart" style="height:340px"><canvas id="gainChart" role="img" aria-label="AUC gain over the baseline by borough and problem type"></canvas></div>
+</section>
+
+<!-- ============================================================ f) MEANING -->
+<h2 id="meaning" class="section-title">5 · What this means</h2>
+<section class="card">
+  <h2>Findings, problem by problem</h2>
+  <ul class="eval-findings">
+    {% for f in ev.findings %}
+    <li class="{{ 'eval-sig' if f.significant }}"><strong>{{ f.problem }}.</strong> {{ f.text }}</li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="card">
+  <h2>Limits</h2>
+  <ul class="eval-findings muted">
+    <li>Complaints are <em>reported</em> events. A borough where the model "overestimates" may have as many problems but fewer reports, so these results describe the model against reporting, not against actual conditions.</li>
+    <li>A borough's AUC only compares its buildings with each other. Citywide AUC also gets credit for telling boroughs apart, so most boroughs score a little below citywide even when the model treats them alike; the differences between boroughs are the informative part.</li>
+    <li>Building traits (PLUTO) and ownership are downloaded snapshots, not reconstructed history, in every borough alike.</li>
+    <li>Smaller boroughs have wider intervals: Staten Island has {{ "{:,}".format((ev.boroughs|selectattr('name', 'equalto', 'Staten Island')|first).n_buildings) }} test buildings, so only large differences there can be detected, and some problems have too few cases to score.</li>
+    <li>Intervals resample buildings only; they don't include the uncertainty from retraining the model. Many cells are tested at once, so expect roughly 1 in 20 flags by chance alone.</li>
+  </ul>
+  <p class="muted small">Built {{ ev.built }} · study window {{ ev.study.start }} to {{ ev.study.end }} · <a href="{{ url_for('insights') }}#model">Citywide results → Data &amp; model</a></p>
+</section>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if ev %}
+<script>
+const EV = {{ ev|tojson }};
+const TYPES = EV.problems;
+const BOROUGHS = EV.boroughs.map(b => b.name);
+const CITY = "Citywide";
+const ROW = {};
+EV.metrics.forEach(r => { ROW[[r.problem, r.borough, r.model].join("|")] = r; });
+const get = (t, b, m) => ROW[[t, b, m].join("|")] || {};
+const BOROUGH_COLORS = {"Manhattan": PALETTE.navy, "Bronx": PALETTE.orange, "Brooklyn": PALETTE.teal,
+                        "Queens": "#a97a26", "Staten Island": "#6b7f99"};
+
+// 95% interval whiskers for any dataset that carries errorBars: [[lo, hi], …] (this page only).
+Chart.register({
+  id: "errorBars",
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx, y = chart.scales.y;
+    chart.data.datasets.forEach((d, i) => {
+      if (!d.errorBars || !chart.isDatasetVisible(i)) return;
+      chart.getDatasetMeta(i).data.forEach((el, j) => {
+        const e = d.errorBars[j];
+        if (!e || e[0] == null || e[1] == null) return;
+        const top = y.getPixelForValue(e[1]), bot = y.getPixelForValue(e[0]), w = Math.min(5, (el.width || 8) / 3);
+        ctx.save();
+        ctx.strokeStyle = PALETTE.navy; ctx.lineWidth = 1.2; ctx.beginPath();
+        ctx.moveTo(el.x, top); ctx.lineTo(el.x, bot);
+        ctx.moveTo(el.x - w, top); ctx.lineTo(el.x + w, top);
+        ctx.moveTo(el.x - w, bot); ctx.lineTo(el.x + w, bot);
+        ctx.stroke(); ctx.restore();
+      });
+    });
+  },
+});
+const ci = (r, k) => [r[k + "_lo"] ?? null, r[k + "_hi"] ?? null];
+const refTick = (label, data) => ({type: "line", label, data, color: PALETTE.grey, borderColor: PALETTE.grey,
+  showLine: false, pointStyle: "line", pointRadius: 16, pointHoverRadius: 16, pointBorderWidth: 3, borderWidth: 3, order: -1});
+
+// ---- b) Model comparison in one borough
+const MODEL_STYLE = [["gbm", "Gradient boosting", PALETTE.teal], ["logit", "Logistic regression", PALETTE.orange],
+                     ["baseline", "Had it before (baseline)", "#7d918a"]];
+function drawCompare(b) {
+  butaChart("cmpChart", "bar", TYPES, [
+    ...MODEL_STYLE.map(([m, label, color]) => ({label, color,
+      data: TYPES.map(t => get(t, b, m).auc ?? null), errorBars: TYPES.map(t => ci(get(t, b, m), "auc"))})),
+    refTick("Citywide (gradient boosting)", TYPES.map(t => get(t, CITY, "gbm").auc)),
+  ], {format: "dec", yMin: 0.5, yMax: 1, labelHeader: "Problem (" + b + ")"});
+}
+function drawCompareTable(t) {
+  const f = (v, d = 3) => v == null ? "–" : v.toFixed(d);
+  const cell = r => r.reliable ? `${f(r.auc)} <span class="eval-ci">(${f(r.auc_lo)}–${f(r.auc_hi)})</span>` : '<span class="eval-few">too few cases</span>';
+  const rows = [...BOROUGHS, CITY].map(b => {
+    const g = get(t, b, "gbm");
+    return `<tr class="${b === CITY ? "eval-ref" : ""}"><td>${b}</td><td>${g.n_positives ?? "–"} / ${(g.n_buildings ?? 0).toLocaleString()}</td>
+      ${MODEL_STYLE.map(([m]) => `<td>${b === CITY ? f(get(t, b, m).auc) : cell(get(t, b, m))}</td>`).join("")}
+      <td>${g.reliable ? f(g.lift, 1) + "×" : "–"}</td></tr>`;
+  });
+  document.getElementById("cmpTable").innerHTML =
+    `<tr><th>Borough</th><th>Had it / buildings</th>${MODEL_STYLE.map(([, l]) => `<th>${l} AUC</th>`).join("")}<th>Lift (GBM)</th></tr>` + rows.join("");
+}
+const cmpB = document.getElementById("cmpBorough"), cmpP = document.getElementById("cmpProblem");
+cmpB.addEventListener("change", () => drawCompare(cmpB.value));
+cmpP.addEventListener("change", () => drawCompareTable(cmpP.value));
+drawCompare(cmpB.value);
+drawCompareTable(cmpP.value);
+
+// ---- d) Calibration
+function drawCalibration(t) {
+  const rows = BOROUGHS.map(b => get(t, b, "gbm"));
+  const city = get(t, CITY, "gbm").calibration_ratio;
+  butaChart("calRatio", "bar", BOROUGHS.map((b, i) => b + (rows[i].calibration_differs ? " ◆" : "")), [
+    {label: "Calibration ratio", color: PALETTE.teal, data: rows.map(r => r.calibration_ratio ?? null),
+     errorBars: rows.map(r => ci(r, "calibration_ratio"))},
+    {type: "line", label: "Honest (1.0)", data: BOROUGHS.map(() => 1), color: PALETTE.grey, borderColor: PALETTE.grey,
+     borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, order: -1},
+    refTick("Citywide", BOROUGHS.map(() => city)),
+  ], {format: "dec", labelHeader: "Borough"});
+
+  const curves = EV.calibration[t] || {};
+  const shown = BOROUGHS.filter(b => curves[b]);
+  const el = document.getElementById("calCurve");
+  Chart.getChart(el)?.destroy();
+  const top = Math.max(...shown.flatMap(b => curves[b].pred.concat(curves[b].obs)), 0.01);
+  new Chart(el, {
+    type: "scatter",
+    data: {datasets: [
+      ...shown.map(b => ({label: b, data: curves[b].pred.map((x, i) => ({x, y: curves[b].obs[i]})), showLine: true,
+                          borderColor: BOROUGH_COLORS[b], backgroundColor: BOROUGH_COLORS[b], borderWidth: 2, pointRadius: 3, tension: 0.2})),
+      {label: "Predicted = observed", data: [{x: 0, y: 0}, {x: top, y: top}], showLine: true, borderColor: PALETTE.grey,
+       borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0},
+    ]},
+    options: {
+      scales: {
+        x: {min: 0, max: top, title: {display: true, text: "Predicted probability"}, ticks: {callback: v => fmt.pct(v), maxTicksLimit: 6}, grid: {color: PALETTE.grid}},
+        y: {min: 0, max: top, title: {display: true, text: "Observed rate"}, ticks: {callback: v => fmt.pct(v), maxTicksLimit: 6}, grid: {color: PALETTE.grid}},
+      },
+      plugins: {legend: {position: "top", align: "start"},
+                tooltip: {callbacks: {label: c => ` ${c.dataset.label}: predicted ${fmt.pct(c.parsed.x)}, observed ${fmt.pct(c.parsed.y)}`}}},
+    },
+  });
+  const bands = Math.max(...shown.map(b => curves[b].pred.length), 0);
+  addTable(el, Array.from({length: bands}, (_, i) => "Band " + (i + 1)),
+    shown.flatMap(b => [{label: b + " predicted", data: curves[b].pred}, {label: b + " observed", data: curves[b].obs}]),
+    fmt.pct, "Band (low → high predicted)");
+}
+const calP = document.getElementById("calProblem");
+calP.addEventListener("change", () => drawCalibration(calP.value));
+drawCalibration(calP.value);
+
+// ---- e) Gain over baseline: boroughs on the axis, problem types in their usual colors
+const GAIN_LABELS = [...BOROUGHS, CITY];
+butaChart("gainChart", "bar", GAIN_LABELS, TYPES.map(t => ({
+  label: t, color: PALETTE.typeColors[t],
+  data: GAIN_LABELS.map(b => get(t, b, "gbm").gain_over_baseline ?? null),
+  errorBars: GAIN_LABELS.map(b => ci(get(t, b, "gbm"), "gain_over_baseline")),
+})), {format: "dec", labelHeader: "Borough"});
+</script>
+{% endif %}
+{% endblock %}
