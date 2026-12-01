@@ -301,7 +301,7 @@ def plot_auc_by_borough(table: pd.DataFrame, model: str = "gbm"):
     ax.set_ylim(0.5, 1)
     ax.set_ylabel("Test AUC (Jul–Oct 2026)")
     ax.set_title(f"{MODELS[model]}: AUC by borough, with 95% bootstrap intervals", loc="left", fontweight="bold")
-    ax.legend(ncol=6, frameon=False, loc="lower left")
+    ax.legend(ncol=6, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.08))
     return fig
 
 
